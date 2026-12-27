@@ -1,5 +1,6 @@
 import json
 import re
+import secrets
 import subprocess
 import threading
 import time
@@ -226,6 +227,9 @@ SEND_PROMPT_JS_TEMPLATE = r"""
   return JSON.stringify({ ok: true });
 })();
 """
+
+# 每次啟動隨機產生，只嵌進控制台頁面；所有 /api/* 請求都必須帶上
+AUTH_TOKEN = secrets.token_urlsafe(32)
 
 # ===== 全域共享狀態 =====
 APPLE_LOCK = threading.Lock()
@@ -559,6 +563,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
 </div>
 
 <script>
+const AUTH_TOKEN = "__AUTH_TOKEN__";
 let lastCount = -1;
 let lastLogLen = -1;
 
@@ -569,9 +574,16 @@ function esc(s) {
 async function api(path, body) {
   const res = await fetch(path, {
     method: body ? "POST" : "GET",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "X-Auth-Token": AUTH_TOKEN },
     body: body ? JSON.stringify(body) : undefined
   });
+  if (res.status === 403) {
+    // 程式重新啟動後，舊頁面的 token 會失效
+    const pill = document.getElementById("statusPill");
+    pill.textContent = "連線已失效，請重新整理頁面";
+    pill.className = "pill run";
+    throw new Error("forbidden");
+  }
   return res.json();
 }
 
@@ -660,6 +672,27 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(raw)
 
+    def _is_allowed(self):
+        """只接受控制台自己頁面送來的請求，防止惡意網頁的 CSRF 與 DNS Rebinding。"""
+        port = self.server.server_port
+        hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
+        host = self.headers.get("Host", "").lower()
+        if host not in hosts:
+            return False
+        if not self.path.startswith("/api/"):
+            return True
+
+        # 同源 GET 不一定會帶 Origin；POST 一定會帶
+        origin = self.headers.get("Origin")
+        if origin is None:
+            if self.command == "POST":
+                return False
+        elif origin.lower() != f"http://{host}":
+            return False
+
+        token = self.headers.get("X-Auth-Token", "")
+        return secrets.compare_digest(token.encode("utf-8"), AUTH_TOKEN.encode("utf-8"))
+
     def _read_body(self):
         length = int(self.headers.get("Content-Length", 0))
         if length <= 0:
@@ -667,10 +700,14 @@ class Handler(BaseHTTPRequestHandler):
         return json.loads(self.rfile.read(length).decode("utf-8", errors="replace"))
 
     def do_GET(self):
+        if not self._is_allowed():
+            return self._json({"ok": False, "error": "forbidden"}, 403)
         if self.path == "/" or self.path.startswith("/?"):
-            raw = HTML_PAGE.encode("utf-8")
+            raw = HTML_PAGE.replace("__AUTH_TOKEN__", AUTH_TOKEN).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Frame-Options", "DENY")
             self.send_header("Content-Length", str(len(raw)))
             self.end_headers()
             self.wfile.write(raw)
@@ -686,6 +723,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         global is_running
+        if not self._is_allowed():
+            return self._json({"ok": False, "error": "forbidden"}, 403)
         body = self._read_body()
 
         if self.path == "/api/send":
