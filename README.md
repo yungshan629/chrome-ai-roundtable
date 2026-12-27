@@ -1,5 +1,7 @@
 # 4-AI Chrome Roundtable（免 API 多 AI 圓桌會議控制器）
 
+**繁體中文** | [English](README.en.md)
+
 一支零外部套件依賴的單檔 Python 小工具（macOS 專用）。透過本機網頁控制台與 AppleScript 直接遙控你已經登入好的 **Claude、Grok、ChatGPT、Gemini** 四個 Chrome 視窗，讓四位 AI 真正看到你與彼此的發言，一起開會討論。
 
 ## 為什麼不用 OpenRouter / API，而是直接操控網頁版？
@@ -48,6 +50,10 @@
 * 本工具透過前端 DOM 注入運作，僅供個人本機輔助使用，請留意各平台之服務條款。
 * 每個 AI 網站建議在 Chrome 中只保留一個對應分頁，避免程式送錯對話串。
 * 若某家網站前端改版導致無法自動擷取回覆，可先用介面上的 **「補抓」** 或手動 `Cmd+C` 後點擊 **「貼上」** 繼續開會，或修改程式頂端 `SITES` 中的 CSS selector。
+
+## AI 協作說明
+
+程式碼由 Google Gemini 協助撰寫，專案由 [yungshan629](https://github.com/yungshan629) 維護。
 
 ## License
 
