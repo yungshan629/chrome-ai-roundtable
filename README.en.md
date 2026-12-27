@@ -4,19 +4,29 @@
 
 A single-file, zero-dependency Python tool for macOS that puts **Claude, Grok, ChatGPT and Gemini** in the same meeting, with no API keys. It drives the four Chrome windows you are already logged in to, using a local web console and AppleScript, so each AI sees what you and the others have said.
 
+I built this for my own use and am sharing it in case it helps someone else.
+
 ## Why drive the web apps instead of using OpenRouter or an API?
 
-Most multi-AI chat projects (such as `llm-council`, `talkio` and `agent-roundtable`) run on OpenRouter or the vendors' APIs. That has two practical drawbacks:
+Many multi-AI chat projects (such as `llm-council`, `talkio` and `agent-roundtable`) run on OpenRouter or the vendors' APIs. I wanted to use the web apps directly, for two reasons:
 
-1. **No personal memory or context (the biggest difference).** A model called through an API starts from a blank page every time, so you have to explain your background, past projects, preferences and constraints again. Driving the web apps you already use keeps each one's **cross-chat memory, history and Project settings**. It is like inviting four advisers who already know you into one room.
+1. **An API has no personal memory or context.** A model called through an API starts from a blank page every time, so you have to explain your background, past projects, preferences and constraints again. The web apps you already use can draw on their own **cross-chat memory and Project settings**, if your account has them turned on. It is a bit like meeting with four advisers who already know you.
 2. **No paying twice.** Web subscriptions and API usage are billed separately. This tool uses the free or paid web accounts you already have, so the extra cost is **$0**.
 
-## How it differs from other web-based projects
+## What it does
 
-* **Delta sync.** The tool tracks which messages each AI has already seen. When you call on `@Claude` alone, it sends only **what you and the other AIs have said since Claude was last synced**, not the whole transcript. That saves context and lets you jump in at any point.
-* **All four at once.** Supports `claude.ai`, `grok.com`, `chatgpt.com` and `gemini.google.com`.
-* **Nothing extra to install.** No Chrome extension, no `pip install`, and no separate desktop app where you have to log in to four accounts again.
-* **Two ways to capture replies.** It reads replies with CSS selectors first. If a site redesign breaks them, it falls back to cutting the text at `[sync#N]` anchors. You can also re-capture a reply by hand, or paste one from the clipboard (Grok and ChatGPT).
+* **Delta sync.** The tool tracks which messages each AI has already seen. When you call on `@Claude` alone, it sends only the messages Claude hasn't seen yet, not the whole transcript, so you can jump in at any point.
+* **Four AIs.** Supports `claude.ai`, `grok.com`, `chatgpt.com` and `gemini.google.com`.
+* **One Python file.** No Chrome extension and no `pip install`. It uses the Chrome tabs you are already logged in to.
+* **Fallbacks for capturing replies.** It reads replies with CSS selectors first. If that fails, it cuts the text at `[sync#N]` anchors. You can also re-capture a reply by hand, or paste one from the clipboard (Grok and ChatGPT only).
+
+## Similar projects
+
+There are quite a few projects that get web-based AIs talking to each other. These are worth a look too:
+
+* [axtonliu/ai-roundtable](https://github.com/axtonliu/ai-roundtable): a Chrome extension for Claude, ChatGPT and Gemini, where the AIs can critique each other
+* [TED-H-com/multi-ai-chat](https://github.com/TED-H-com/multi-ai-chat): a Chrome side panel that supports all four AIs, with debate and roundtable modes
+* [rpgentry74/AI-Switchboard](https://github.com/rpgentry74/AI-Switchboard): Python with a local web console, for Linux
 
 ## Features
 
